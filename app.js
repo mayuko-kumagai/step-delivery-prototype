@@ -1,0 +1,140 @@
+'use strict';
+const screen = document.querySelector('main');
+const modal = document.querySelector('dialog');
+const key = 'mishona.step-delivery.v1';
+const types = ['テキスト','パネル・ボタン','画像・動画・音声','スタンプ','位置情報'];
+const byId = id => document.getElementById(id);
+const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data = {templates:[], entries:[]};
+try {
+  const stored = JSON.parse(localStorage.getItem(key));
+  if (stored && Array.isArray(stored.templates) && Array.isArray(stored.entries)) data = stored;
+} catch { /* Keep this prototype usable in browsers without local storage. */ }
+let draft;
+let returnFocus;
+function persist(next) {
+  data = next;
+  try {localStorage.setItem(key, JSON.stringify(next));} catch { /* Retain the session copy. */ }
+}
+function newDraft() {return {name:'', messages:[], body:'', raw:false};}
+function page(className, html) {
+  if (modal.open) modal.close();
+  modal.replaceChildren();
+  screen.className = className;
+  screen.innerHTML = html;
+  window.scrollTo(0,0);
+  screen.focus({preventScroll:true});
+}
+function dialog(title, body, close) {
+  if (!modal.open) returnFocus = document.activeElement;
+  modal.innerHTML = '<h2 id="dialogTitle">'+title+'</h2><button class="close" aria-label="閉じる">×</button>'+body;
+  function dismiss() {
+    modal.close();
+    if (close) close();
+    else returnFocus?.focus();
+  }
+  modal.querySelector('.close').onclick = dismiss;
+  modal.oncancel = event => {event.preventDefault(); dismiss();};
+  if (!modal.open) modal.showModal();
+  (modal.querySelector('input:not([type=radio]),input:checked') || modal.querySelector('.center button'))?.focus();
+}
+function home() {
+  draft = newDraft();
+  const rows = data.entries.map(entry => '<div class="saved-row"><b>'+esc(entry.name || 'テキスト')+'</b><span>'+esc(entry.messages.map(m=>m.body).join('　'))+'</span></div>').join('');
+  page('home','<img class="reference" src="assets/step-heading.png" alt="初回登録後ステップ配信　配信対象：ステップ購読者全員　1 ステップ開始直後"><div class="step-actions"><button class="blue" id="direct">＋ メッセージ</button><button class="blue" id="templates">＋ テンプレート</button></div>'+(rows || '<p class="warning">メッセージ・エルメアクションが登録されていません（どちらかの登録は必須です）</p>')+'<img class="reference footer-ref" src="assets/step-settings.png" alt="エルメアクション設定　次の配信タイミングを追加　ステップ配信の自動継続　戻る">');
+  byId('direct').onclick = ()=>editor('step');
+  byId('templates').onclick = usage;
+}
+function usage() {
+  const choices = [
+    ['use','テンプレートをそのまま利用する','※元のテンプレートが編集されたら、自動的に編集が適用されます'],
+    ['copy','テンプレートを引用して編集する','※元のテンプレートが編集されても、編集は適用されません'],
+    ['new','テンプレートを新規作成する','']
+  ];
+  dialog('テンプレート利用選択','<div class="options">'+choices.map(([id,title,note],i)=>'<label><input type="radio" name="usage" value="'+id+'" '+(!i?'checked':'')+'><span><strong>'+title+'</strong><small>'+note+'</small></span></label>').join('')+'</div><div class="center"><button class="soft" id="decide">決定</button></div>');
+  byId('decide').onclick = ()=>{
+    const mode = modal.querySelector(':checked').value;
+    if (mode === 'new') nameDialog();
+    else picker(mode);
+  };
+}
+function nameFields() {
+  return '<label for="name">管理名 <span class="counter" id="nameCount"></span></label><input id="name" maxlength="20" required value="'+esc(draft.name)+'"><label for="folder">フォルダ</label><select id="folder"><option>未分類</option></select>';
+}
+function bindName() {
+  const el = byId('name');
+  const update = ()=>{draft.name = el.value; byId('nameCount').textContent=el.value.length+'/20'; el.setCustomValidity('');};
+  el.oninput=update;
+  update();
+}
+function valid(el) {
+  el.setCustomValidity(el.value.trim() ? '' : '入力してください。');
+  return el.reportValidity();
+}
+function nameDialog() {
+  dialog('テンプレート作成','<form class="named" id="createForm">'+nameFields()+'<div class="center"><button class="outline">テンプレートを作成</button></div></form>',usage);
+  bindName();
+  byId('createForm').onsubmit=e=>{e.preventDefault(); if(valid(byId('name'))) templatePage();};
+}
+function templatePage() {
+  const rows = draft.messages.map(m=>'<tr><td></td><td>'+esc(m.body)+'</td><td></td></tr>').join('');
+  page('','<section class="tpl"><div class="top-fields"><div><h1>テンプレート作成</h1><u>テンプレートの配信カウントについて</u></div><div class="field"><label for="name">管理名 <span class="counter" id="nameCount"></span></label><input id="name" required maxlength="20" value="'+esc(draft.name)+'"></div><div class="field"><label for="folder">フォルダ</label><select id="folder"><option>未分類</option></select></div></div><article><h2>メッセージ登録</h2><nav><button class="outline" id="add">＋ メッセージ追加</button><button class="blue" disabled>プレビュー・テスト</button><button disabled>並べ替え</button><button disabled>送信オプション / OFF</button><button disabled>一括削除</button></nav><table><thead><tr><th>□</th><th>内容</th><th>操作</th></tr></thead><tbody>'+(rows || '<tr><td colspan="3" class="empty">メッセージが登録されていません</td></tr>')+'</tbody></table><button class="outline" id="finish" '+(!rows?'disabled':'')+'>保存してステップ配信に追加</button><button class="back" id="back">戻る</button></article></section>');
+  bindName();
+  byId('add').onclick=()=>{draft.body='';draft.raw=false;editor('template');};
+  byId('finish').onclick=()=>{
+    if(!valid(byId('name')))return;
+    const item = record(draft.messages);
+    persist({templates:[...data.templates,item],entries:[...data.entries,item]});
+    home();
+  };
+  byId('back').onclick=()=>{pageBackToCreation();};
+}
+function pageBackToCreation() {
+  const pending=draft;
+  home();
+  draft=pending;
+  nameDialog();
+}
+function editor(origin) {
+  const direct = origin === 'step';
+  page('editor','<h1 class="editor-title">メッセージタイプを選択（保存後の変更はできません）</h1><div class="types">'+types.map((t,i)=>'<button '+(i?'disabled':'class="active" aria-pressed="true"')+'>'+t+'</button>').join('')+'</div><div class="tabs"><span class="active">テキスト登録</span><span>URL表示期限・アクション設定</span></div><div class="tools"><label for="body">テキスト登録</label><button disabled>＋ 情報自動挿入</button><button disabled>＋ PDFアップロード</button><button disabled>＋ 絵文字 ☺</button></div><div class="length" id="length"></div><textarea id="body" maxlength="5000" required></textarea><label class="check"><input type="checkbox" id="raw"> <span>このメッセージでは入力したそのままのURLを利用する<br>（そのままのURLを利用する場合、配信・開封の情報取得、URLタップ時アクションが利用できません。）</span></label><p>※ URLの前後には自動的に半角スペースが挿入されます。（Android端末で正常にURLが表示されない場合があるため。）</p><div class="buttons"><button class="soft" id="save">保存</button>'+(direct?'<button class="soft" id="convert">テンプレートにする</button>':'')+'</div><button class="back" id="back">戻る</button>');
+  const body=byId('body');
+  body.value=draft.body;
+  body.oninput=()=>{draft.body=body.value;body.setCustomValidity('');byId('length').textContent=body.value.length.toLocaleString('en-US')+'/5,000';};
+  body.oninput();
+  byId('raw').checked=draft.raw;
+  byId('raw').onchange=e=>draft.raw=e.target.checked;
+  byId('back').onclick=direct?home:templatePage;
+  byId('save').onclick=()=>{
+    if(!valid(body))return;
+    const message={body:draft.body, raw:draft.raw};
+    if(direct){persist({...data,entries:[...data.entries,record([message])]});home();}
+    else {draft.messages.push(message);templatePage();}
+  };
+  if(direct)byId('convert').onclick=()=>{if(valid(body))convertPage();};
+}
+function record(messages) {return {name:draft.name.trim(),messages:messages.slice()};}
+function convertPage() {
+  page('','<section class="tpl"><h1>テンプレート作成</h1><div class="field">'+nameFields()+'</div><h2>メッセージ登録</h2><div class="carry">'+esc(draft.body)+'</div><button class="soft" id="store">テンプレートを保存する</button><button class="back" id="back">戻る</button></section>');
+  bindName();
+  byId('back').onclick=()=>editor('step');
+  byId('store').onclick=()=>{
+    if(!valid(byId('name')))return;
+    const item=record([{body:draft.body,raw:draft.raw}]);
+    persist({...data,templates:[...data.templates,item]});
+    dialog('テンプレートに登録しました','<div class="center"><button class="green" id="commit">ステップ配信に保存</button></div>',home);
+    byId('commit').onclick=()=>{persist({...data,entries:[...data.entries,item]});home();};
+  };
+}
+function picker(mode) {
+  const list=data.templates;
+  dialog('テンプレート選択','<h2>未分類</h2>'+list.map((t,i)=>'<label class="pick"><input type="radio" name="item" value="'+i+'">'+esc(t.name)+'</label>').join('')+(!list.length?'<p>テンプレートが登録されていません</p>':'')+'<div class="center"><button id="choose" class="green" disabled>決定</button></div>',usage);
+  modal.querySelectorAll('[name=item]').forEach(input=>input.onchange=()=>byId('choose').disabled=false);
+  byId('choose').onclick=()=>{
+    const item=list[Number(modal.querySelector(':checked').value)];
+    if(mode==='copy'){draft={...newDraft(),name:item.name,messages:item.messages.slice()};templatePage();}
+    else{persist({...data,entries:[...data.entries,item]});home();}
+  };
+}
+byId('hideTutorial').onclick = e=>e.target.parentElement.hidden=true;
+home();
