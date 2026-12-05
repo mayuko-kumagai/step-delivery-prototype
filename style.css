@@ -94,3 +94,51 @@ dialog:has(.preview-body) h2{text-align:left;font-size:16px}.preview-body{backgr
 .editor .check input:checked{background:#027dc6;border-color:#027dc6}.editor .check input:checked::after{content:"";width:7px;height:4px;border-left:2px solid white;border-bottom:2px solid white;transform:translate(2px,3px) rotate(-45deg)}
 
 .preview-icon{width:20px;height:20px;display:block;margin:auto}.copy-actions button[data-preview]{vertical-align:middle;color:#888}
+
+/* Template chooser and text preview */
+dialog:has(.library){padding:14px 0 24px}
+dialog:has(.library) h2{font-size:24px;line-height:1.45;margin:0 0 26px}
+.library{margin:0 50px;padding:15px;gap:14px;box-shadow:0 3px 10px #0003}
+.library>div{padding:0 14px 0 15px}
+.library strong{padding:10px 14px;line-height:20px}
+.library .pick{display:flex;align-items:center;gap:10px;min-height:43px;margin:0 0 5px;padding:8px 12px;border:1px solid #f1f1f1;border-radius:4px;color:#333;font:600 14px/1.5 system-ui,sans-serif}
+.library .pick input[type=radio]{appearance:none;flex:0 0 14px;width:14px;height:14px;margin:0!important;border:1px solid #ccc;box-shadow:none;background:white}
+.library .pick input[type=radio]:checked{border-color:#3686ef;background:#3686ef;box-shadow:inset 0 0 0 1.5px white}
+.library-actions{margin:30px 50px 0}.library-actions #inspect{min-width:110px;height:36px;font-size:14px;padding:5px 12px}.library-actions #choose{height:44px}
+dialog:is(:has(.library),:has(.preview-body)) .close{color:black;background:transparent}
+dialog:is(:has(.library),:has(.preview-body)) .close:hover{color:#bbb;background:transparent}
+dialog:has(.preview-body){padding:15px 10px 20px}
+dialog:has(.preview-body) h2{margin:0 5px 32px}
+.preview-body{background:#f2f2f2;padding:25px}
+.preview-body p{margin:0;max-width:none;text-align:left;padding:16px;border-radius:4px}
+.preview-body p+p{margin-top:12px}
+dialog:has(.preview-body) .center{margin:10px 0 0}
+
+/* Fields and actions on the template registration page */
+label[for=name]{position:relative}.counter{position:absolute;right:0;bottom:-5px;line-height:1.2}
+.top-fields .field :is(input,select){height:35px;margin:0;border-color:#ddd}
+.top-fields .field :is(input,select):focus,.top-fields #folder.was-opened,.editor textarea:focus{outline:none;border-color:#cddce5;box-shadow:0 0 7px 1px #92b8d35c}
+.tpl article nav button{padding:6px 10px;min-height:40px;font-size:14px;white-space:nowrap}
+.tpl article nav #add{font-size:13px;width:128px}.tpl article nav .blue{width:147px}.tpl article nav button:nth-child(3){width:94px}.tpl article nav button:nth-child(4){width:172px}.tpl article nav button:last-child{width:94px;color:#898d90;border-color:#e8e8e8}
+.tpl table th,.tpl .empty,.copy-page th{font-size:16px;font-weight:400;color:#292d33}
+.tpl table th:first-child,.tpl table td:first-child{padding-left:8px}.tpl table input[type=checkbox]{width:18px;height:18px;vertical-align:middle;margin:0}
+.tpl article>.back{width:66px;min-width:0;min-height:40px;padding:6px 10px;color:#222}
+.tpl article>.back:hover{background:#fafafa;color:#666;filter:none}
+.editor .tools label{margin-right:20px}
+@media(hover:hover){
+ .editor .types button:hover{background:#e5f4ed;color:var(--green);border-color:var(--green);filter:none}
+ .editor .tools button:hover{background:#d5e9fc;color:#398ada}
+}
+.editor .check input:checked{background:#027dc6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='white' stroke-width='3.2' d='m2.7 8 3.3 3.3 7-7'/%3E%3C/svg%3E") center/13px no-repeat}
+.editor .check input:checked::after{content:none}
+.copy-page th:first-child{width:69%}
+.copy-actions button{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;gap:6px;background:#f8f8f8;border:0;color:#909294;min-height:34px;padding:5px 9px}
+.copy-actions .edit-message{background:#e5f4ed;color:var(--green)}
+.copy-actions [data-move="-1"] svg{transform:rotate(180deg)}
+.copy-actions [data-move]{min-width:43px}.copy-actions button:hover{filter:none;opacity:.72}
+.saved-row:hover,.saved-row:focus-within{background:#f8f8f8}
+.saved-row .play,.row-menu summary{display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:5px}
+.saved-row:hover :is(.play,summary),.saved-row:focus-within :is(.play,summary){border-color:#aaa}
+.saved-row .play:hover,.row-menu summary:hover{background:#bbb;color:white;filter:none}
+.hint:hover::after,.hint:focus-visible::after{pointer-events:none;bottom:calc(100% + 6px);background:#fafafa;color:#222;font-size:13px;padding:5px 9px;box-shadow:0 2px 5px #0003}
+.audience.hint::after{font-size:13px;padding:7px 10px}

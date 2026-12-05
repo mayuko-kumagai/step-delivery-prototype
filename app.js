@@ -11,6 +11,12 @@ try {
   if (stored && Array.isArray(stored.templates) && Array.isArray(stored.entries)) data = stored;
 } catch { /* Keep this prototype usable in browsers without local storage. */ }
 const previewIcon = '<svg class="preview-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 5.8v8.4l6-4.2z" fill="currentColor"/></svg>';
+function actionIcon(path) {
+  return '<svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18" fill="currentColor">'+path+'</svg>';
+}
+const editIcon=actionIcon('<path d="m3 13 9-9 4 4-9 9-5 1zM13 3l1-1q1-1 2 0l2 2q1 1 0 2l-1 1z"/>');
+const trashIcon=actionIcon('<path d="M7 2h6l1 2h4v2H2V4h4zm-3 5h12l-1 11H5z"/><path d="M8 9v6m4-6v6" stroke="white" fill="none"/>');
+const arrowIcon=actionIcon('<path d="m3 7 7 7 7-7" fill="none" stroke="currentColor" stroke-width="2"/>');
 let draft;
 let returnFocus;
 function persist(next) {
@@ -115,9 +121,21 @@ function nameDialog() {
 }
 function templatePage() {
   if(draft.isCopy){copyPage();return;}
-  const rows = draft.messages.map((m,i)=>'<tr><td></td><td>'+esc(m.body)+'</td><td><button class="edit-message" data-index="'+i+'">編集</button></td></tr>').join('');
-  page('','<section class="tpl"><div class="top-fields"><div><h1>テンプレート作成</h1><u>テンプレートの配信カウントについて</u></div><div class="field"><label for="name">管理名 <span class="counter" id="nameCount"></span></label><input id="name" required maxlength="20" value="'+esc(draft.name)+'"></div><div class="field"><label for="folder">フォルダ</label><select id="folder"><option>未分類</option></select></div></div><article><h2>メッセージ登録</h2><nav><button class="outline" id="add">＋ メッセージ追加</button><button class="blue" disabled>プレビュー・テスト</button><button disabled>並べ替え</button><button disabled>送信オプション / OFF</button><button disabled>一括削除</button></nav><table><thead><tr><th>□</th><th>内容</th><th>操作</th></tr></thead><tbody>'+(rows || '<tr><td colspan="3" class="empty">メッセージが登録されていません</td></tr>')+'</tbody></table><p id="finishError" class="body-error" hidden>「＋ メッセージ追加」から本文を入力して保存してください。</p><button class="outline" id="finish">保存してステップ配信に追加</button><button class="back" id="back">戻る</button></article></section>');
+  const rows = draft.messages.map((m,i)=>'<tr><td><input type="checkbox" class="message-select" aria-label="メッセージ'+(i+1)+'を選択"></td><td>'+esc(m.body)+'</td><td><button class="edit-message" data-index="'+i+'">編集</button></td></tr>').join('');
+  page('','<section class="tpl"><div class="top-fields"><div><h1>テンプレート作成</h1><u>テンプレートの配信カウントについて</u></div><div class="field"><label for="name">管理名 <span class="counter" id="nameCount"></span></label><input id="name" required maxlength="20" value="'+esc(draft.name)+'"></div><div class="field"><label for="folder">フォルダ</label><select id="folder"><option>未分類</option></select></div></div><article><h2>メッセージ登録</h2><nav><button class="outline" id="add">＋ メッセージ追加</button><button class="blue" disabled>プレビュー・テスト</button><button disabled>並べ替え</button><button disabled>送信オプション / OFF</button><button disabled>一括削除</button></nav><table><thead><tr><th><input type="checkbox" id="checkAll" aria-label="メッセージをすべて選択"></th><th>内容</th><th>操作</th></tr></thead><tbody>'+(rows || '<tr><td colspan="3" class="empty">メッセージが登録されていません</td></tr>')+'</tbody></table><p id="finishError" class="body-error" hidden>「＋ メッセージ追加」から本文を入力して保存してください。</p><button class="outline" id="finish">保存してステップ配信に追加</button><button class="back" id="back">戻る</button></article></section>');
   bindName();
+  const selectAll=byId('checkAll');
+  const checks=[...screen.querySelectorAll('.message-select')];
+  selectAll.disabled=!checks.length;
+  selectAll.onchange=()=>checks.forEach(check=>check.checked=selectAll.checked);
+  checks.forEach(check=>check.onchange=()=>{
+    const count=checks.filter(box=>box.checked).length;
+    selectAll.checked=count===checks.length;
+    selectAll.indeterminate=count>0 && count<checks.length;
+  });
+  const folder=byId('folder');
+  folder.onfocus=()=>folder.classList.add('was-opened');
+  byId('name').addEventListener('focus',()=>folder.classList.remove('was-opened'));
   function openMessage(index) {
     const message=draft.messages[index];
     draft.body=message?.body ?? '';
@@ -135,13 +153,7 @@ function templatePage() {
     persist({templates:draft.isCopy ? data.templates : [...data.templates,item],entries:[...data.entries,item]});
     home();
   };
-  byId('back').onclick=()=>{if(draft.isCopy){home();picker('copy');}else pageBackToCreation();};
-}
-function pageBackToCreation() {
-  const pending=draft;
-  home();
-  draft=pending;
-  nameDialog();
+  byId('back').onclick=home;
 }
 function editor(origin,index) {
   const direct = origin === 'step';
@@ -183,7 +195,7 @@ function convertPage() {
   };
 }
 function copyPage() {
-  const rows=draft.messages.map((m,i)=>`<tr><td>▣　${esc(m.body)}</td><td class="copy-actions"><button data-edit="${i}" class="edit-message">✎　編集</button><button data-preview="${i}" aria-label="プレビュー">${previewIcon}</button><button data-move="-1" data-index="${i}" ${i===0?'disabled':''} aria-label="上に移動">⌃</button><button data-move="1" data-index="${i}" ${i===draft.messages.length-1?'disabled':''} aria-label="下に移動">⌄</button><button data-remove="${i}" aria-label="削除">削除</button></td></tr>`).join('');
+  const rows=draft.messages.map((m,i)=>`<tr><td>▣　${esc(m.body)}</td><td class="copy-actions"><button data-edit="${i}" class="edit-message">${editIcon} 編集</button><button class="hint" data-tip="プレビュー・テスト" data-preview="${i}" aria-label="プレビュー">${previewIcon}</button><button data-move="-1" data-index="${i}" ${i===0?'disabled':''} aria-label="上に移動">${arrowIcon}</button><button data-move="1" data-index="${i}" ${i===draft.messages.length-1?'disabled':''} aria-label="下に移動">${arrowIcon}</button><button data-remove="${i}" aria-label="削除">${trashIcon}</button></td></tr>`).join('');
   page('copy-page',`<h1>ステップ内テンプレート編集</h1><p>${esc(draft.name)}</p><table><thead><tr><th>内容</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table><button class="outline" id="finish" ${rows?'':'disabled'}>保存</button><button class="back" id="back">戻る</button>`);
   screen.querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>{
     const i=Number(button.dataset.edit);
