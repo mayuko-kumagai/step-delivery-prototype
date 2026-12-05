@@ -10,6 +10,7 @@ try {
   const stored = JSON.parse(localStorage.getItem(key));
   if (stored && Array.isArray(stored.templates) && Array.isArray(stored.entries)) data = stored;
 } catch { /* Keep this prototype usable in browsers without local storage. */ }
+const previewIcon = '<svg class="preview-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 5.8v8.4l6-4.2z" fill="currentColor"/></svg>';
 let draft;
 let returnFocus;
 function persist(next) {
@@ -43,7 +44,7 @@ function home() {
   draft = newDraft();
   const rows = data.entries.map((entry,index) => {
     const actions = '<details class="row-menu"><summary class="hint" data-tip="並べ替え・削除" aria-label="配信項目の操作">•••</summary><div><button data-action="up" '+(index===0?'disabled':'')+'>↑　上に移動</button><button data-action="down" '+(index===data.entries.length-1?'disabled':'')+'>↓　下に移動</button><button data-action="delete">削除</button></div></details>';
-    return '<div class="saved-row" data-index="'+index+'"><b>'+esc(entry.name || 'テキスト')+'</b><span>'+esc(entry.messages.map(m=>m.body).join('　'))+'</span><button class="play hint" data-tip="プレビュー・テスト" aria-label="プレビュー・テスト">▷</button>'+actions+'</div>';
+    return '<div class="saved-row" data-index="'+index+'"><b>'+esc(entry.name || 'テキスト')+'</b><span>'+esc(entry.messages.map(m=>m.body).join('　'))+'</span><button class="play hint" data-tip="プレビュー・テスト" aria-label="プレビュー・テスト">'+previewIcon+'</button>'+actions+'</div>';
   }).join('');
   page('home','<div class="step-meta" aria-label="初回登録後ステップ配信　配信対象：ステップ購読者全員"><button class="audience hint" data-tip="配信対象（絞り込み）の追加・変更" aria-label="配信対象（絞り込み）の追加・変更">›</button></div><div class="step-toolbar"><button class="timing" disabled><span aria-hidden="true"><svg width="20" height="22" viewBox="0 0 20 22" fill="white"><path d="M2 20V9a8 8 0 0 1 16 0v11z"/><circle cx="10" cy="9" r="6" fill="#5799db"/><path d="M10 5v4l3 2" fill="none" stroke="white" stroke-width="1.5"/></svg></span>＋ 配信タイミング</button><button class="batch-preview" disabled><svg viewBox="0 0 24 20" width="20" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5v11h5M4 10h5M8 3h15M14 10h9M14 16h9"/><path d="M2 1h4v4H2zM9 8h3v3H9zM9 14h3v3H9z"/></svg>一括プレビュー</button><div class="toolbar-count">表示件数： <span>50件　⌄</span></div><span class="bulk-label">一括操作　›</span><span>1~1 / 1件表示　〈 〉</span></div><div class="step-strip" role="img" aria-label="1 ステップ開始直後"></div><div class="step-actions"><button class="blue" id="direct">＋ メッセージ</button><button class="blue" id="templates">＋ テンプレート</button></div>'+(rows || '<p class="warning">メッセージ・エルメアクションが登録されていません（どちらかの登録は必須です）</p>')+'<img class="reference footer-ref" src="assets/step-settings.png" alt="エルメアクション設定　次の配信タイミングを追加　ステップ配信の自動継続　戻る">');
   screen.querySelectorAll('.row-menu button').forEach(button => {
@@ -182,7 +183,7 @@ function convertPage() {
   };
 }
 function copyPage() {
-  const rows=draft.messages.map((m,i)=>`<tr><td>▣　${esc(m.body)}</td><td class="copy-actions"><button data-edit="${i}" class="edit-message">✎　編集</button><button data-preview="${i}" aria-label="プレビュー">▷</button><button data-move="-1" data-index="${i}" ${i===0?'disabled':''} aria-label="上に移動">⌃</button><button data-move="1" data-index="${i}" ${i===draft.messages.length-1?'disabled':''} aria-label="下に移動">⌄</button><button data-remove="${i}" aria-label="削除">削除</button></td></tr>`).join('');
+  const rows=draft.messages.map((m,i)=>`<tr><td>▣　${esc(m.body)}</td><td class="copy-actions"><button data-edit="${i}" class="edit-message">✎　編集</button><button data-preview="${i}" aria-label="プレビュー">${previewIcon}</button><button data-move="-1" data-index="${i}" ${i===0?'disabled':''} aria-label="上に移動">⌃</button><button data-move="1" data-index="${i}" ${i===draft.messages.length-1?'disabled':''} aria-label="下に移動">⌄</button><button data-remove="${i}" aria-label="削除">削除</button></td></tr>`).join('');
   page('copy-page',`<h1>ステップ内テンプレート編集</h1><p>${esc(draft.name)}</p><table><thead><tr><th>内容</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table><button class="outline" id="finish" ${rows?'':'disabled'}>保存</button><button class="back" id="back">戻る</button>`);
   screen.querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>{
     const i=Number(button.dataset.edit);

@@ -47,7 +47,7 @@ dialog .options input:focus:not(:focus-visible){outline:none}
 .tools label{margin-right:18px}
 .tools button{display:inline-flex;align-items:center;justify-content:center;gap:4px;width:130px;min-height:35px;padding:5px 8px;font-size:12px;line-height:1.5}
 .length{font:500 14px/1.45 system-ui,sans-serif;color:#909294}
-.editor textarea:focus{outline:0;border-color:#65baff;box-shadow:0 0 6px #4ca9e980}
+
 .body-error{color:#f44336;font-size:12px;font-weight:600;margin-top:4px}
 .editor .check input{appearance:none;flex:0 0 15px;height:15px;margin:0;padding:0;border:1px solid #ddd;border-radius:3px;box-shadow:none}
 .editor .check input:checked{background:#5799db;border-color:#5799db}
@@ -70,7 +70,7 @@ dialog:has(.named) h2{font-size:20px;color:#222;margin:0 0 30px}
 .named input,.field input,.named select,.field select{font:400 15px/1.45 system-ui,sans-serif;color:#292d33}
 .named input,.named select{margin:0 0 13px;height:35px}
 .named select,.field select{appearance:none;padding-right:32px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='m2 2 5 5 5-5' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 10px center}
-.named input:focus,.named select:focus,.field input:focus{outline:none;border-color:#62b9ff;box-shadow:0 0 8px #52a8ec99}
+:is(.named,.field) :is(input,select):focus,.editor textarea:focus{outline:none;border-color:#62b9ff;box-shadow:0 0 8px #52a8ec99}
 .named .center{margin-top:34px}.named .outline{width:185px;min-height:40px}
 dialog:has(.options) h2{color:#55585a}
 #decide{font-weight:700;background:#e5f4ed}#decide:hover{background:#edf7f2;filter:none}
@@ -83,7 +83,7 @@ dialog:has(.library),dialog:has(.preview-body){width:min(900px,95vw);padding:14p
 dialog:has(.library) h2{font-size:20px}.library{display:grid;grid-template-columns:1fr 1fr;min-height:min(250px,43vh);box-shadow:0 2px 6px #0003;margin:20px 22px;padding:10px;gap:12px}
 .library>div{border-right:1px solid #eee;padding-right:12px}.library strong{display:block;background:var(--green);color:white;padding:9px 14px;border-radius:4px}.library section{max-height:46vh;overflow:auto}.library .pick{font-size:14px;border-bottom:1px solid #eee;padding:9px}.library .pick input{appearance:auto;width:14px;height:14px;accent-color:#2688ff;box-shadow:none}
 .library-actions{display:flex;justify-content:center;position:relative;align-items:center;margin:20px 22px 0}.library-actions .green{width:min(200px,45%);font-size:18px;font-weight:700}.library-actions #inspect{position:absolute;right:0}.library-actions button:disabled{opacity:.5}
-#inspect,#previewBack{background:#98adb2;color:white;border:0;font-weight:700}
+#inspect,#previewBack{min-width:100px;background:#98adb2;color:white;border:0;font-weight:700}
 dialog:has(.preview-body) h2{text-align:left;font-size:16px}.preview-body{background:#f1f1f1;padding:12px;max-height:60vh;overflow:auto}.preview-body p{background:white;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;margin:8px auto;max-width:350px}
 .copy-page p{margin:28px 0 20px}.copy-page table{width:min(1150px,100%);border-collapse:collapse;margin-bottom:40px;table-layout:fixed}.copy-page th,.copy-page td{padding:12px 16px;border-bottom:1px solid #ddd;text-align:left;overflow-wrap:anywhere;white-space:pre-wrap}.copy-page th{background:#f5f5f5;font-weight:500}.copy-page th:first-child{width:60%}.copy-actions button{margin:2px;padding:5px 10px}.copy-page .back{display:block;margin-top:18px}
 .hint{position:relative}.hint:hover::after,.hint:focus-visible::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#fafafa;color:#444;box-shadow:0 1px 4px #0003;padding:3px 7px;white-space:nowrap;border-radius:3px;font:12px/1.5 sans-serif;z-index:4}
@@ -92,3 +92,5 @@ dialog:has(.preview-body) h2{text-align:left;font-size:16px}.preview-body{backgr
 .editor .types{align-items:start;gap:clamp(3px,1vw,12px)}
 .editor .types button{font-size:clamp(10px,.86vw,14px);padding:clamp(6px,.8vw,12px) clamp(2px,.55vw,9px);min-height:clamp(36px,3vw,48px);font-weight:700}
 .editor .check input:checked{background:#027dc6;border-color:#027dc6}.editor .check input:checked::after{content:"";width:7px;height:4px;border-left:2px solid white;border-bottom:2px solid white;transform:translate(2px,3px) rotate(-45deg)}
+
+.preview-icon{width:20px;height:20px;display:block;margin:auto}.copy-actions button[data-preview]{vertical-align:middle;color:#888}
