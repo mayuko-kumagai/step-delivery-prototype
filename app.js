@@ -40,8 +40,26 @@ function dialog(title, body, close) {
 }
 function home() {
   draft = newDraft();
-  const rows = data.entries.map(entry => '<div class="saved-row"><b>'+esc(entry.name || 'テキスト')+'</b><span>'+esc(entry.messages.map(m=>m.body).join('　'))+'</span></div>').join('');
+  const rows = data.entries.map((entry,index) => {
+    const actions = '<details class="row-menu"><summary aria-label="配信項目の操作">•••</summary><div><button data-action="up" '+(index===0?'disabled':'')+'>↑　上に移動</button><button data-action="down" '+(index===data.entries.length-1?'disabled':'')+'>↓　下に移動</button><button data-action="delete">削除</button></div></details>';
+    return '<div class="saved-row" data-index="'+index+'"><b>'+esc(entry.name || 'テキスト')+'</b><span>'+esc(entry.messages.map(m=>m.body).join('　'))+'</span>'+actions+'</div>';
+  }).join('');
   page('home','<div class="step-meta" role="img" aria-label="初回登録後ステップ配信　配信対象：ステップ購読者全員"></div><div class="step-toolbar"><button class="timing" disabled><span aria-hidden="true">◷</span>＋ 配信タイミング</button><button class="batch-preview" disabled><svg viewBox="0 0 24 20" width="20" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5v11h5M4 10h5M8 3h15M14 10h9M14 16h9"/><path d="M2 1h4v4H2zM9 8h3v3H9zM9 14h3v3H9z"/></svg>一括プレビュー</button><div class="toolbar-count">表示件数： <span>50件　⌄</span></div><span class="bulk-label">一括操作　›</span><span>1~1 / 1件表示　〈 〉</span></div><div class="step-strip" role="img" aria-label="1 ステップ開始直後"></div><div class="step-actions"><button class="blue" id="direct">＋ メッセージ</button><button class="blue" id="templates">＋ テンプレート</button></div>'+(rows || '<p class="warning">メッセージ・エルメアクションが登録されていません（どちらかの登録は必須です）</p>')+'<img class="reference footer-ref" src="assets/step-settings.png" alt="エルメアクション設定　次の配信タイミングを追加　ステップ配信の自動継続　戻る">');
+  screen.querySelectorAll('.row-menu button').forEach(button => {
+    button.onclick = () => {
+      const index = Number(button.closest('.saved-row').dataset.index);
+      const entries = data.entries.slice();
+      const action = button.dataset.action;
+      if (action === 'delete') entries.splice(index,1);
+      else {
+        const next = action === 'up' ? index-1 : index+1;
+        if (next<0 || next>=entries.length) return;
+        [entries[index],entries[next]] = [entries[next],entries[index]];
+      }
+      persist({...data,entries});
+      home();
+    };
+  });
   byId('direct').onclick = ()=>editor('step');
   byId('templates').onclick = usage;
 }
@@ -77,17 +95,27 @@ function nameDialog() {
   byId('createForm').onsubmit=e=>{e.preventDefault(); if(valid(byId('name'))) templatePage();};
 }
 function templatePage() {
-  const rows = draft.messages.map(m=>'<tr><td></td><td>'+esc(m.body)+'</td><td></td></tr>').join('');
-  page('','<section class="tpl"><div class="top-fields"><div><h1>テンプレート作成</h1><u>テンプレートの配信カウントについて</u></div><div class="field"><label for="name">管理名 <span class="counter" id="nameCount"></span></label><input id="name" required maxlength="20" value="'+esc(draft.name)+'"></div><div class="field"><label for="folder">フォルダ</label><select id="folder"><option>未分類</option></select></div></div><article><h2>メッセージ登録</h2><nav><button class="outline" id="add">＋ メッセージ追加</button><button class="blue" disabled>プレビュー・テスト</button><button disabled>並べ替え</button><button disabled>送信オプション / OFF</button><button disabled>一括削除</button></nav><table><thead><tr><th>□</th><th>内容</th><th>操作</th></tr></thead><tbody>'+(rows || '<tr><td colspan="3" class="empty">メッセージが登録されていません</td></tr>')+'</tbody></table><button class="outline" id="finish" '+(!rows?'disabled':'')+'>保存してステップ配信に追加</button><button class="back" id="back">戻る</button></article></section>');
+  const rows = draft.messages.map((m,i)=>'<tr><td></td><td>'+esc(m.body)+'</td><td><button class="edit-message" data-index="'+i+'">編集</button></td></tr>').join('');
+  page('','<section class="tpl"><div class="top-fields"><div><h1>テンプレート作成</h1><u>テンプレートの配信カウントについて</u></div><div class="field"><label for="name">管理名 <span class="counter" id="nameCount"></span></label><input id="name" required maxlength="20" value="'+esc(draft.name)+'"></div><div class="field"><label for="folder">フォルダ</label><select id="folder"><option>未分類</option></select></div></div><article><h2>メッセージ登録</h2><nav><button class="outline" id="add">＋ メッセージ追加</button><button class="blue" disabled>プレビュー・テスト</button><button disabled>並べ替え</button><button disabled>送信オプション / OFF</button><button disabled>一括削除</button></nav><table><thead><tr><th>□</th><th>内容</th><th>操作</th></tr></thead><tbody>'+(rows || '<tr><td colspan="3" class="empty">メッセージが登録されていません</td></tr>')+'</tbody></table><p id="finishError" class="body-error" hidden>「＋ メッセージ追加」から本文を入力して保存してください。</p><button class="outline" id="finish">保存してステップ配信に追加</button><button class="back" id="back">戻る</button></article></section>');
   bindName();
-  byId('add').onclick=()=>{draft.body='';draft.raw=false;editor('template');};
+  function openMessage(index) {
+    const message=draft.messages[index];
+    draft.body=message?.body ?? '';
+    draft.raw=message?.raw ?? false;
+    editor('template',index);
+  }
+  byId('add').onclick=()=>openMessage(draft.messages.length);
+  screen.querySelectorAll('.edit-message').forEach(button=>{
+    button.onclick=()=>openMessage(Number(button.dataset.index));
+  });
   byId('finish').onclick=()=>{
+    if(!draft.messages.length){byId('finishError').hidden=false;byId('add').focus();return;}
     if(!valid(byId('name')))return;
     const item = record(draft.messages);
-    persist({templates:[...data.templates,item],entries:[...data.entries,item]});
+    persist({templates:draft.isCopy ? data.templates : [...data.templates,item],entries:[...data.entries,item]});
     home();
   };
-  byId('back').onclick=()=>{pageBackToCreation();};
+  byId('back').onclick=()=>{if(draft.isCopy){home();picker('copy');}else pageBackToCreation();};
 }
 function pageBackToCreation() {
   const pending=draft;
@@ -95,23 +123,31 @@ function pageBackToCreation() {
   draft=pending;
   nameDialog();
 }
-function editor(origin) {
+function editor(origin,index) {
   const direct = origin === 'step';
-  page('editor','<h1 class="editor-title">メッセージタイプを選択（保存後の変更はできません）</h1><div class="types">'+types.map((t,i)=>'<button '+(i?'disabled':'class="active" aria-pressed="true"')+'>'+t+'</button>').join('')+'</div><div class="tabs"><span class="active">テキスト登録</span><span>URL表示期限・アクション設定</span></div><div class="tools"><label for="body">テキスト登録</label><button disabled>＋ 情報自動挿入</button><button disabled>＋ PDFアップロード</button><button disabled>＋ 絵文字 ☺</button></div><div class="length" id="length"></div><textarea id="body" maxlength="5000" required></textarea><label class="check"><input type="checkbox" id="raw"> <span>このメッセージでは入力したそのままのURLを利用する<br>（そのままのURLを利用する場合、配信・開封の情報取得、URLタップ時アクションが利用できません。）</span></label><p>※ URLの前後には自動的に半角スペースが挿入されます。（Android端末で正常にURLが表示されない場合があるため。）</p><div class="buttons"><button class="soft" id="save">保存</button>'+(direct?'<button class="soft" id="convert">テンプレートにする</button>':'')+'</div><button class="back" id="back">戻る</button>');
+  page('editor','<h1 class="editor-title">メッセージタイプを選択（保存後の変更はできません）</h1><div class="types">'+types.map((t,i)=>'<button '+(i?'disabled':'class="active" aria-pressed="true"')+'>'+t+'</button>').join('')+'</div><div class="tabs"><span class="active">テキスト登録</span><span>URL表示期限・アクション設定</span></div><div class="tools"><label for="body">テキスト登録</label><button disabled>＋ 情報自動挿入</button><button disabled>＋ PDFアップロード</button><button disabled>＋ 絵文字 <svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="10" cy="10" r="9"/><path d="M6 11q4 6 8 0"/><circle cx="7" cy="7" r=".65"/><circle cx="13" cy="7" r=".65"/></svg></button></div><div class="length" id="length"></div><textarea id="body" maxlength="5000" aria-describedby="bodyError" required></textarea><div class="body-error" id="bodyError" aria-live="polite" hidden>本文を入力してください。</div><label class="check"><input type="checkbox" id="raw"> <span>このメッセージでは入力したそのままのURLを利用する<br>（そのままのURLを利用する場合、配信・開封の情報取得、URLタップ時アクションが利用できません。）</span></label><p>※ URLの前後には自動的に半角スペースが挿入されます。（Android端末で正常にURLが表示されない場合があるため。）</p><div class="buttons"><button class="soft" id="save">保存</button>'+(direct?'<button class="soft" id="convert">テンプレートにする</button>':'')+'</div><button class="back" id="back">戻る</button>');
   const body=byId('body');
   body.value=draft.body;
-  body.oninput=()=>{draft.body=body.value;body.setCustomValidity('');byId('length').textContent=body.value.length.toLocaleString('en-US')+'/5,000';};
+  const showError=show=>{byId('bodyError').hidden=!show;body.setAttribute('aria-invalid',String(show));};
+  body.onblur=()=>showError(!body.value.trim());
+  body.oninput=()=>{if(body.value.trim())showError(false);draft.body=body.value;body.setCustomValidity('');byId('length').textContent=body.value.length.toLocaleString('en-US')+'/5,000';};
   body.oninput();
+  function checkBody(){
+    if(body.value.trim())return true;
+    showError(true);
+    body.focus();
+    return false;
+  }
   byId('raw').checked=draft.raw;
   byId('raw').onchange=e=>draft.raw=e.target.checked;
   byId('back').onclick=direct?home:templatePage;
   byId('save').onclick=()=>{
-    if(!valid(body))return;
+    if(!checkBody())return;
     const message={body:draft.body, raw:draft.raw};
     if(direct){persist({...data,entries:[...data.entries,record([message])]});home();}
-    else {draft.messages.push(message);templatePage();}
+    else {draft.messages[index]=message;templatePage();}
   };
-  if(direct)byId('convert').onclick=()=>{if(valid(body))convertPage();};
+  if(direct)byId('convert').onclick=()=>{if(checkBody())convertPage();};
 }
 function record(messages) {return {name:draft.name.trim(),messages:messages.slice()};}
 function convertPage() {
@@ -132,7 +168,7 @@ function picker(mode) {
   modal.querySelectorAll('[name=item]').forEach(input=>input.onchange=()=>byId('choose').disabled=false);
   byId('choose').onclick=()=>{
     const item=list[Number(modal.querySelector(':checked').value)];
-    if(mode==='copy'){draft={...newDraft(),name:item.name,messages:item.messages.slice()};templatePage();}
+    if(mode==='copy'){draft={...newDraft(),name:item.name,isCopy:true,messages:item.messages.map(message=>({...message}))};templatePage();}
     else{persist({...data,entries:[...data.entries,item]});home();}
   };
 }
