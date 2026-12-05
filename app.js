@@ -36,15 +36,16 @@ function dialog(title, body, close) {
   modal.querySelector('.close').onclick = dismiss;
   modal.oncancel = event => {event.preventDefault(); dismiss();};
   if (!modal.open) modal.showModal();
-  (modal.querySelector('input:not([type=radio]),input:checked') || modal.querySelector('.center button'))?.focus();
+  const focus = modal.querySelector('#folder,input:checked,.center button') || modal.querySelector('.close');
+  focus?.focus({preventScroll:true});
 }
 function home() {
   draft = newDraft();
   const rows = data.entries.map((entry,index) => {
-    const actions = '<details class="row-menu"><summary aria-label="配信項目の操作">•••</summary><div><button data-action="up" '+(index===0?'disabled':'')+'>↑　上に移動</button><button data-action="down" '+(index===data.entries.length-1?'disabled':'')+'>↓　下に移動</button><button data-action="delete">削除</button></div></details>';
-    return '<div class="saved-row" data-index="'+index+'"><b>'+esc(entry.name || 'テキスト')+'</b><span>'+esc(entry.messages.map(m=>m.body).join('　'))+'</span>'+actions+'</div>';
+    const actions = '<details class="row-menu"><summary class="hint" data-tip="並べ替え・削除" aria-label="配信項目の操作">•••</summary><div><button data-action="up" '+(index===0?'disabled':'')+'>↑　上に移動</button><button data-action="down" '+(index===data.entries.length-1?'disabled':'')+'>↓　下に移動</button><button data-action="delete">削除</button></div></details>';
+    return '<div class="saved-row" data-index="'+index+'"><b>'+esc(entry.name || 'テキスト')+'</b><span>'+esc(entry.messages.map(m=>m.body).join('　'))+'</span><button class="play hint" data-tip="プレビュー・テスト" aria-label="プレビュー・テスト">▷</button>'+actions+'</div>';
   }).join('');
-  page('home','<div class="step-meta" role="img" aria-label="初回登録後ステップ配信　配信対象：ステップ購読者全員"></div><div class="step-toolbar"><button class="timing" disabled><span aria-hidden="true">◷</span>＋ 配信タイミング</button><button class="batch-preview" disabled><svg viewBox="0 0 24 20" width="20" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5v11h5M4 10h5M8 3h15M14 10h9M14 16h9"/><path d="M2 1h4v4H2zM9 8h3v3H9zM9 14h3v3H9z"/></svg>一括プレビュー</button><div class="toolbar-count">表示件数： <span>50件　⌄</span></div><span class="bulk-label">一括操作　›</span><span>1~1 / 1件表示　〈 〉</span></div><div class="step-strip" role="img" aria-label="1 ステップ開始直後"></div><div class="step-actions"><button class="blue" id="direct">＋ メッセージ</button><button class="blue" id="templates">＋ テンプレート</button></div>'+(rows || '<p class="warning">メッセージ・エルメアクションが登録されていません（どちらかの登録は必須です）</p>')+'<img class="reference footer-ref" src="assets/step-settings.png" alt="エルメアクション設定　次の配信タイミングを追加　ステップ配信の自動継続　戻る">');
+  page('home','<div class="step-meta" aria-label="初回登録後ステップ配信　配信対象：ステップ購読者全員"><button class="audience hint" data-tip="配信対象（絞り込み）の追加・変更" aria-label="配信対象（絞り込み）の追加・変更">›</button></div><div class="step-toolbar"><button class="timing" disabled><span aria-hidden="true"><svg width="20" height="22" viewBox="0 0 20 22" fill="white"><path d="M2 20V9a8 8 0 0 1 16 0v11z"/><circle cx="10" cy="9" r="6" fill="#5799db"/><path d="M10 5v4l3 2" fill="none" stroke="white" stroke-width="1.5"/></svg></span>＋ 配信タイミング</button><button class="batch-preview" disabled><svg viewBox="0 0 24 20" width="20" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 5v11h5M4 10h5M8 3h15M14 10h9M14 16h9"/><path d="M2 1h4v4H2zM9 8h3v3H9zM9 14h3v3H9z"/></svg>一括プレビュー</button><div class="toolbar-count">表示件数： <span>50件　⌄</span></div><span class="bulk-label">一括操作　›</span><span>1~1 / 1件表示　〈 〉</span></div><div class="step-strip" role="img" aria-label="1 ステップ開始直後"></div><div class="step-actions"><button class="blue" id="direct">＋ メッセージ</button><button class="blue" id="templates">＋ テンプレート</button></div>'+(rows || '<p class="warning">メッセージ・エルメアクションが登録されていません（どちらかの登録は必須です）</p>')+'<img class="reference footer-ref" src="assets/step-settings.png" alt="エルメアクション設定　次の配信タイミングを追加　ステップ配信の自動継続　戻る">');
   screen.querySelectorAll('.row-menu button').forEach(button => {
     button.onclick = () => {
       const index = Number(button.closest('.saved-row').dataset.index);
@@ -60,8 +61,25 @@ function home() {
       home();
     };
   });
+  screen.querySelectorAll('.play').forEach(button=>{
+    button.onclick=()=>preview(data.entries[Number(button.closest('.saved-row').dataset.index)]);
+  });
   byId('direct').onclick = ()=>editor('step');
   byId('templates').onclick = usage;
+}
+document.addEventListener('click',event=>{
+  document.querySelectorAll('.row-menu[open]').forEach(menu=>{
+    if(!menu.contains(event.target)) menu.open=false;
+  });
+});
+function preview(item) {
+  const overlay=document.createElement('dialog');
+  overlay.setAttribute('aria-labelledby','previewTitle');
+  overlay.innerHTML='<h2 id="previewTitle">['+esc(item.name || 'テキスト')+'] プレビュー</h2><button class="close" aria-label="閉じる">×</button><div class="preview-body">'+item.messages.map(m=>'<p>'+esc(m.body)+'</p>').join('')+'</div><div class="center"><button id="previewBack">戻る</button></div>';
+  document.body.append(overlay);
+  overlay.querySelectorAll('button').forEach(button=>button.onclick=()=>overlay.close());
+  overlay.onclose=()=>overlay.remove();
+  overlay.showModal();
 }
 function usage() {
   const choices = [
@@ -95,6 +113,7 @@ function nameDialog() {
   byId('createForm').onsubmit=e=>{e.preventDefault(); if(valid(byId('name'))) templatePage();};
 }
 function templatePage() {
+  if(draft.isCopy){copyPage();return;}
   const rows = draft.messages.map((m,i)=>'<tr><td></td><td>'+esc(m.body)+'</td><td><button class="edit-message" data-index="'+i+'">編集</button></td></tr>').join('');
   page('','<section class="tpl"><div class="top-fields"><div><h1>テンプレート作成</h1><u>テンプレートの配信カウントについて</u></div><div class="field"><label for="name">管理名 <span class="counter" id="nameCount"></span></label><input id="name" required maxlength="20" value="'+esc(draft.name)+'"></div><div class="field"><label for="folder">フォルダ</label><select id="folder"><option>未分類</option></select></div></div><article><h2>メッセージ登録</h2><nav><button class="outline" id="add">＋ メッセージ追加</button><button class="blue" disabled>プレビュー・テスト</button><button disabled>並べ替え</button><button disabled>送信オプション / OFF</button><button disabled>一括削除</button></nav><table><thead><tr><th>□</th><th>内容</th><th>操作</th></tr></thead><tbody>'+(rows || '<tr><td colspan="3" class="empty">メッセージが登録されていません</td></tr>')+'</tbody></table><p id="finishError" class="body-error" hidden>「＋ メッセージ追加」から本文を入力して保存してください。</p><button class="outline" id="finish">保存してステップ配信に追加</button><button class="back" id="back">戻る</button></article></section>');
   bindName();
@@ -149,7 +168,7 @@ function editor(origin,index) {
   };
   if(direct)byId('convert').onclick=()=>{if(checkBody())convertPage();};
 }
-function record(messages) {return {name:draft.name.trim(),messages:messages.slice()};}
+function record(messages) {return {id:crypto.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2),name:draft.name.trim(),messages:messages.slice()};}
 function convertPage() {
   page('','<section class="tpl"><h1>テンプレート作成</h1><div class="field">'+nameFields()+'</div><h2>メッセージ登録</h2><div class="carry">'+esc(draft.body)+'</div><button class="soft" id="store">テンプレートを保存する</button><button class="back" id="back">戻る</button></section>');
   bindName();
@@ -162,13 +181,51 @@ function convertPage() {
     byId('commit').onclick=()=>{persist({...data,entries:[...data.entries,item]});home();};
   };
 }
-function picker(mode) {
+function copyPage() {
+  const rows=draft.messages.map((m,i)=>`<tr><td>▣　${esc(m.body)}</td><td class="copy-actions"><button data-edit="${i}" class="edit-message">✎　編集</button><button data-preview="${i}" aria-label="プレビュー">▷</button><button data-move="-1" data-index="${i}" ${i===0?'disabled':''} aria-label="上に移動">⌃</button><button data-move="1" data-index="${i}" ${i===draft.messages.length-1?'disabled':''} aria-label="下に移動">⌄</button><button data-remove="${i}" aria-label="削除">削除</button></td></tr>`).join('');
+  page('copy-page',`<h1>ステップ内テンプレート編集</h1><p>${esc(draft.name)}</p><table><thead><tr><th>内容</th><th>操作</th></tr></thead><tbody>${rows}</tbody></table><button class="outline" id="finish" ${rows?'':'disabled'}>保存</button><button class="back" id="back">戻る</button>`);
+  screen.querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>{
+    const i=Number(button.dataset.edit);
+    Object.assign(draft,draft.messages[i]);
+    editor('template',i);
+  });
+  screen.querySelectorAll('[data-preview]').forEach(button=>button.onclick=()=>preview({name:draft.name,messages:[draft.messages[Number(button.dataset.preview)]]}));
+  screen.querySelectorAll('[data-move]').forEach(button=>button.onclick=()=>{
+    const i=Number(button.dataset.index), j=i+Number(button.dataset.move);
+    [draft.messages[i],draft.messages[j]]=[draft.messages[j],draft.messages[i]];
+    copyPage();
+  });
+  screen.querySelectorAll('[data-remove]').forEach(button=>button.onclick=()=>{
+    draft.messages.splice(Number(button.dataset.remove),1);
+    copyPage();
+  });
+  byId('back').onclick=()=>picker('copy',draft.sourceIndex);
+  byId('finish').onclick=()=>{
+    const source=data.templates[draft.sourceIndex];
+    const id=source.id || record([]).id;
+    const updated={...source,id,messages:draft.messages.slice()};
+    const templates=data.templates.slice();
+    templates[draft.sourceIndex]=updated;
+    const matches=entry=>source.id ? entry.id===source.id : entry.name===source.name && JSON.stringify(entry.messages)===JSON.stringify(source.messages);
+    const entries=data.entries.map(entry=>matches(entry)?updated:entry);
+    if(!data.entries.some(matches))entries.push(updated);
+    persist({templates,entries});home();
+  };
+}
+function picker(mode,selected=-1) {
   const list=data.templates;
-  dialog('テンプレート選択','<h2>未分類</h2>'+list.map((t,i)=>'<label class="pick"><input type="radio" name="item" value="'+i+'">'+esc(t.name)+'</label>').join('')+(!list.length?'<p>テンプレートが登録されていません</p>':'')+'<div class="center"><button id="choose" class="green" disabled>決定</button></div>',usage);
-  modal.querySelectorAll('[name=item]').forEach(input=>input.onchange=()=>byId('choose').disabled=false);
+  const options=list.map((t,i)=>`<label class="pick"><input type="radio" name="item" value="${i}" ${i===selected?'checked':''}>${esc(t.name)}</label>`).join('');
+  dialog('テンプレート選択',`<div class="library"><div><strong>未分類</strong></div><section>${options || '<p>テンプレートが登録されていません</p>'}</section></div><div class="library-actions"><button id="choose" class="green">決定</button><button id="inspect">プレビュー</button></div>`,usage);
+  function select(i){
+    selected=i;
+    byId('choose').disabled=byId('inspect').disabled=i<0;
+  }
+  select(selected);
+  modal.querySelectorAll('[name=item]').forEach(input=>input.onchange=()=>select(Number(input.value)));
+  byId('inspect').onclick=()=>preview(list[selected]);
   byId('choose').onclick=()=>{
-    const item=list[Number(modal.querySelector(':checked').value)];
-    if(mode==='copy'){draft={...newDraft(),name:item.name,isCopy:true,messages:item.messages.map(message=>({...message}))};templatePage();}
+    const item=list[selected];
+    if(mode==='copy'){draft={...newDraft(),name:item.name,isCopy:true,sourceIndex:selected,messages:item.messages.map(message=>({...message}))};copyPage();}
     else{persist({...data,entries:[...data.entries,item]});home();}
   };
 }
